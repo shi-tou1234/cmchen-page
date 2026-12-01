@@ -10,7 +10,7 @@
 
 ### 动效叙事系统
 
-- **曲线三族**：全站不再共用一条缓动——`--ease-snap`（入场急停，t80≈.23）/`--ease-spring`（回弹过冲）/`--ease-settle`（大位移缓落）按语义分配；每个区块的 burst / rest / cascade 段性与错位时长写死在 [PROGRESS.md](PROGRESS.md) 的节拍表里
+- **曲线三族**：全站不再共用一条缓动——`--ease-snap`（入场急停，t80≈.23）/`--ease-spring`（回弹过冲）/`--ease-settle`（大位移缓落）按语义分配；每个区块的 burst / rest / cascade 段性与错位时长写死在 `src/index.css` 与各区块组件的内联样式里
 - **边界承载（carry）**：7 个区块交界处有「活过去的元素」——下一节的幽灵水印字放大 1.07×、半透明从上一节散场中浮出、落位中线归位；全宽发丝线展开后，区块头的金线从同一侧接着长出来
 - **滚动运镜**：内容层随滚动推近（进场 0.96→1 ＋26px 升沉、出场 1.03 推离），全部挂在 App.jsx 共享 lerp 层（`window.__smoothY`）上；**阅读区完全静止**（rests are what make bursts land），只写 transform/opacity 并带「值未变不写」哨兵，合成层按临近视口动态升降级
 - **粒子尘埃**：19 颗（基线 60%）、静止约 1s 内完全冻结、快滚时沿真实运动方向拉出细痕——小元素大地面，永动反被戒掉
@@ -82,6 +82,8 @@ npm run preview    # 本地预览构建结果
 ```
 
 > **被 TLS 拦截代理的网络环境**：构建前的快照拉取可能失败，脚本依次回退到本机相邻博客仓库与上次有效快照，构建继续。必要时可设 `GH_INSECURE_TLS=1` 放宽校验（仅建议本地开发使用）。
+>
+> **超时与离线构建**：`fetch-github.mjs` / `fetch-travel.mjs` 均设 6 秒上限（含 DNS 与连接阶段），超时即销毁请求并回退到上次快照，`npm run build` 不会被网络挂起拖住；完全离线也能产出 `dist/`。
 
 ## 验收探针
 
@@ -124,8 +126,6 @@ npm run preview    # 本地预览构建结果
 │   │   ├── github.json         # 开源项目数快照（脚本生成，勿手改）
 │   │   └── generated/travel.json  # 旅行数据快照（脚本生成，勿手改）
 │   └── lib/                    # toast / clipboard / HTML 白名单消毒
-├── PROGRESS.md                 # 动效节拍表、边界承载账、各轮验收数字
-├── BLOCKED.md                  # 待裁决清单
 └── .github/workflows/deploy.yml
 ```
 

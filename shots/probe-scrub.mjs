@@ -37,7 +37,6 @@ const result = await page.evaluate(
           )[0]
       }
       const samples = []
-      let raf = 0
       let timer = 0
       const t0 = performance.now()
       const tick = () => {
@@ -50,10 +49,10 @@ const result = await page.evaluate(
           seeking: vis ? vis.seeking : null,
           y: window.scrollY,
         })
-        if (performance.now() - t0 < 6200) raf = requestAnimationFrame(tick)
+        if (performance.now() - t0 < 6200) requestAnimationFrame(tick)
         else resolve(samples)
       }
-      raf = requestAnimationFrame(tick)
+      requestAnimationFrame(tick)
 
       // 三手势：每手势 8 步 × 45px、步距 110ms；手势间隔 900ms（> 650ms 静止窗口）
       const gesture = () => {

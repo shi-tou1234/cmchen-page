@@ -6,7 +6,8 @@ import https from 'https'
 // 快照落到 src/data/generated/travel.json。博客更新后，作品集下次 dev/build 自动跟上。
 const RAW_ORIGIN = 'https://raw.githubusercontent.com'
 const REPO = '/shi-tou1234/cmchen-blog'
-const TS_PATH = '/main/src/data/about-personal.ts'
+// 只放仓库内文件路径，分支在下方循环里单独拼接一次，避免拼出 /main/main/... 这类重复段
+const TS_PATH = '/src/data/about-personal.ts'
 const outDir = resolve(import.meta.dirname, '../src/data/generated')
 const out = resolve(outDir, 'travel.json')
 // 本机相邻仓库回退（CI 上不存在则自动跳过）：离线开发也能拿到与博客一致的最新数据

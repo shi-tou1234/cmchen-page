@@ -40,6 +40,13 @@ function fetchJson(url, options) {
       })
     })
     req.on('error', rejectReq)
+    // 与 fetch-travel.mjs 同风格：6s 不通就走回退。这里用「总耗时」定时器，
+    // DNS/连接阶段挂起（socket 尚未分配）也能兜住；销毁请求触发 error →
+    // 下方 catch 保留上次快照，联网更新失败也不阻塞构建（离线可构建）
+    const timer = setTimeout(() => {
+      req.destroy(new Error('timeout'))
+    }, 6000)
+    req.on('close', () => clearTimeout(timer))
   })
 }
 
