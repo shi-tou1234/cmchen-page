@@ -61,8 +61,11 @@ export default function ParticleField() {
     }
     let color = tint()
 
-    let colorTimer = window.setInterval(() => {
-      color = tint()
+    let dirty = true
+    const colorTimer = window.setInterval(() => {
+      const next = tint()
+      if (color !== next) dirty = true
+      color = next
     }, 4000)
 
     const frame = (timestamp = 0) => {
@@ -74,6 +77,9 @@ export default function ParticleField() {
       const smooth = Number.isFinite(window.__smoothY) ? window.__smoothY : 0
       // 活跃度：跟帧间滚动位移走，指数衰减——停住约 1s 后尘埃完全冻结
       const vel = Math.abs(smooth - lastSmooth)
+      // 视差停止后保留上一帧，跳过全屏清空、重绘及两两连线计算。
+      if (!dirty && vel === 0 && activity < 0.001) return
+      dirty = false
       lastSmooth = smooth
       activity = Math.max(activity * 0.93, Math.min(1, vel * 0.28))
       ctx.clearRect(0, 0, w, h)
@@ -131,6 +137,7 @@ export default function ParticleField() {
     }
 
     const onResize = () => {
+      dirty = true
       resize()
       spawn()
     }
