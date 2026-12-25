@@ -51,7 +51,7 @@
 - **内容即数据**：十一份 JSON 全部在 `src/data/content/*.json`（含 `backgrounds.json` 视频映射），改 JSON 不碰组件
 - **可视化后台**：`#/admin` 表单化编辑 ＋ 保存即提交 GitHub（Contents API），带 SHA 冲突重试、未保存提醒；密码门 PBKDF2 fail-closed
 - **旅行数据与博客同源**：`scripts/fetch-travel.mjs` 在 dev/build 前从博客仓库 `about-personal.ts` 提取 58 城写入快照（`src/data/generated/travel.json`）——博客改足迹、主页下次构建自动跟上；GitHub raw → 本机相邻博客仓库 → 上次快照，三级回退绝不空窗
-- **运行时数据**：GitHub 开源项目数（构建时快照 ＋ 运行时刷新，失败保留旧值）；博客最新文章（10 分钟 localStorage 缓存 ＋ 8 秒超时）
+- **运行时数据**：GitHub 开源项目数（构建时快照 ＋ 运行时刷新，失败保留旧值）；博客最新文章（10 分钟 localStorage 缓存，缓存有效时直接展示；未命中时接近文章区才请求，8 秒超时，空结果或失败提供「重新加载」）
 - **安全加固**：About 富文本按结构化解析渲染（仅 em/strong/b/i/br，不注入原始 HTML）；GitHub API 仅允许 `api.github.com`
 
 ## 技术栈
