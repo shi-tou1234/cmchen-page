@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Reveal from './Reveal'
 import Arrow from './Arrow'
 import SplitText from './SplitText'
@@ -20,11 +20,7 @@ function readCache() {
 }
 
 // 运行时抓取博客首页，解析最新的 4 篇（标题 / 分类 / 链接），保持实时
-async function fetchLatestPosts() {
-  // 8s 超时：弱网下不让 loading 态无限挂起（旧浏览器无此 API 则不设超时）
-  const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout
-    ? AbortSignal.timeout(8000)
-    : undefined
+async function fetchLatestPosts(signal) {
   const res = await fetch(blog.url, { cache: 'no-store', signal })
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
   const html = await res.text()
@@ -38,9 +34,8 @@ async function fetchLatestPosts() {
         .trim()
       const raw =
         card.querySelector('a.post-card__stretched-link')?.getAttribute('href') ?? ''
-      const href = raw.startsWith('http')
-        ? raw
-        : new URL(raw, blog.url).href
+      const url = new URL(raw, blog.url)
+      const href = /^https?:$/.test(url.protocol) ? url.href : ''
       // 日期在卡片的 .post-card__meta 文本里（如「2026 年 6 月 24 日」），归一化为 2026-06-24
       // 博客站无 <time> 元素；拿不到就留空（槽位照占，布局不挤乱）
       const metaText = card.querySelector('.post-card__meta')?.textContent ?? ''
@@ -61,30 +56,57 @@ export default function Blog() {
   const [posts, setPosts] = useState(() => readCache())
   const [error, setError] = useState(false)
 
+  const sectionRef = useRef(null)
+  const [attempt, setAttempt] = useState(0)
+
   useEffect(() => {
-    let alive = true
-    fetchLatestPosts()
-      .then((list) => {
-        if (!alive || !list.length) return
+    // 缓存有效时无需再次下载博客首页，未命中则等读者接近文章区。
+    if (posts) return
+    const controller = new AbortController()
+    let active = true
+    let timer
+    let observer
+    async function load() {
+      observer?.disconnect()
+      if (!active) return
+      timer = setTimeout(() => controller.abort(), 8000)
+      try {
+        const list = await fetchLatestPosts(controller.signal)
+        if (!active) return
+        if (!list.length) {
+          setError(true)
+          return
+        }
         try {
           localStorage.setItem(CACHE_KEY, JSON.stringify({ posts: list, at: Date.now() }))
         } catch {
-          /* 隐私模式等写入失败可忽略 */
+          /* 存储不可用时仍可显示本次结果 */
         }
         setPosts(list)
-        setError(false)
-      })
-      .catch(() => {
-        // 失败时置错误态；渲染层只在没有任何内容（连缓存都没有）时才显示错误文案
-        if (alive) setError(true)
-      })
-    return () => {
-      alive = false
+      } catch {
+        if (active) setError(true)
+      } finally {
+        clearTimeout(timer)
+      }
     }
-  }, [])
+    if (!attempt && 'IntersectionObserver' in window) {
+      observer = new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting)) load()
+      }, { rootMargin: '600px 0px' })
+      observer.observe(sectionRef.current)
+    } else {
+      load()
+    }
+    return () => {
+      active = false
+      observer?.disconnect()
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [attempt, posts])
 
   return (
-    <section className="section" id="blog">
+    <section ref={sectionRef} className="section" id="blog">
       <span className="sec-ghost" aria-hidden="true">BLOG</span>
       <div className="container">
         <Reveal>
@@ -121,10 +143,16 @@ export default function Blog() {
         </Reveal>
         <div className="blog-list">
           {!posts && !error && (
-            <div className="post post--status">{blog.loadingText}</div>
+            <div className="post post--status" role="status">{blog.loadingText}</div>
           )}
           {error && !posts && (
-            <div className="post post--status">{blog.errorText}</div>
+            <div className="post post--status" role="status">
+              {blog.errorText}
+              <button className="blog-retry" type="button" onClick={() => {
+                setError(false)
+                setAttempt(value => value + 1)
+              }}>重新加载</button>
+            </div>
           )}
           {posts &&
             posts.map((post, i) => (

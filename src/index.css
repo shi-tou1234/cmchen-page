@@ -1754,6 +1754,14 @@ body.site-revealed .hero-scroll {
   color: var(--accent);
 }
 
+.blog-retry {
+  color: var(--accent);
+  padding: 10px 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
 .post--status {
   font-size: 14px;
   color: var(--text-faint);
